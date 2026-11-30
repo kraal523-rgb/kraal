@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { collection, doc,  getDoc,  runTransaction,  serverTimestamp, } from "firebase/firestore";
+import { collection, doc, getDoc, addDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
 import { db, auth } from "../lib/firebase";
 import { uploadImage } from "../lib/cloudflare";
+import { postListing as postListingApi } from "../lib/coinsApi";
 import useAuthStore from "../store/useAuthStore";
 
 export const LISTING_STEPS = {
@@ -228,7 +229,7 @@ const submitListing = async () => {
           const result = await uploadImage(p.file, "listings", token);
           return { ...p, url: result.url, id: result.id };
         } catch {
-          return { ...p, url: null }; // skip failed uploads gracefully
+          return { ...p, url: null };
         }
       }),
     );
@@ -238,10 +239,10 @@ const submitListing = async () => {
     const listing = {
       sellerId: user.uid,
       sellerEmail: user.email || "",
-      sellerName: sellerData.businessName || user.displayName || "",  // 👈 add
-      city: sellerData.city || "",       // 👈 add
-      province: sellerData.province || "",  // 👈 add
-      country: sellerData.country || "Zimbabwe",  // 👈 add
+      sellerName: sellerData.businessName || user.displayName || "",
+      city: sellerData.city || "",
+      province: sellerData.province || "",
+      country: sellerData.country || "Zimbabwe",
       categoryId: form.categoryId || "",
       categoryLabel: category?.label || "",
       breed: (form.breed === "Other" ? form.customBreed : form.breed) || "",
@@ -270,34 +271,33 @@ const submitListing = async () => {
       updatedAt: serverTimestamp(),
     };
 
-   const userRef = doc(db, "users", user.uid);
-const listingRef = doc(collection(db, "listings")); // pre-generated id
+    // 1. Create the listing
+    const listingRef = await addDoc(collection(db, "listings"), listing);
 
-const newBalance = await runTransaction(db, async (tx) => {
-  const snap = await tx.get(userRef);
-  const coins = snap.data()?.coins ?? 0;
-  if (coins < 1) throw new Error("OUT_OF_COINS");
-  tx.update(userRef, { coins: coins - 1 });
-  tx.set(listingRef, listing);
-  return coins - 1;
-});
+    // 2. Spend the coin via the Worker
+    try {
+      const res = await postListingApi(listingRef.id);
+      if (typeof res?.balance === "number") {
+        const prev = useAuthStore.getState().userProfile;
+        useAuthStore.setState({
+          userProfile: { ...prev, coins: res.balance },
+        });
+      }
+    } catch (err) {
+      // Roll back so a failed payment doesn't leave a free listing
+      await deleteDoc(listingRef).catch(() => {});
+      throw err; // handled by the outer catch below
+    }
 
-// Keep the UI balance in sync
-const prev = useAuthStore.getState().userProfile;
-useAuthStore.setState({
-  userProfile: { ...prev, coins: newBalance },
-  sellerProfile: { ...(useAuthStore.getState().sellerProfile ?? prev), coins: newBalance },
-});
-
-setListingId(listingRef.id);
-setStep(LISTING_STEPS.DONE);
+    setListingId(listingRef.id);
+    setStep(LISTING_STEPS.DONE);
   } catch (e) {
-  setError(
-    e.message === "OUT_OF_COINS"
-      ? "You're out of coins. Top up to publish this listing."
-      : e.message,
-  );
-} finally {
+    setError(
+      e.code === "INSUFFICIENT_COINS" || e.message === "OUT_OF_COINS"
+        ? "You're out of coins. Top up to publish this listing."
+        : e.message,
+    );
+  } finally {
     setLoading(false);
   }
 };
