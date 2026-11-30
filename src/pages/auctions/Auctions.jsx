@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import useAuthStore from "../../store/useAuthStore";
 import { DAY } from "../../services/auctionService";
+import HomeNav from "../../components/HomeNav";
 import {
   CATEGORIES,
   fetchUpcomingAuctions,
@@ -296,6 +297,8 @@ export default function Auctions() {
   }, [user]);
 
   return (
+    <>
+     <HomeNav />
     <main className="auc-page">
       <header className="auc-header">
         <div>
@@ -335,5 +338,6 @@ export default function Auctions() {
         ))}
       </div>
     </main>
+    </>
   );
 }
