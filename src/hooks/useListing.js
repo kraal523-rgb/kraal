@@ -266,7 +266,7 @@ const submitListing = async () => {
       deliveryAvailable: form.deliveryAvailable ?? false,
       deliveryNotes: form.deliveryAvailable ? form.deliveryNotes || "" : "",
       views: 0,
-      status: "active",
+      status: "draft",
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
