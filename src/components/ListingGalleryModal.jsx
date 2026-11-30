@@ -35,20 +35,9 @@ export default function ListingGalleryModal({
     : [{ url: null, label: "No photo" }];
 
   const isSaved = savedItems.has(listing?.id);
-
+  const isSold = listing?.status === "sold_out";
   // Keyboard nav
-  useEffect(() => {
-    const handler = (e) => {
-      if (e.key === "Escape") {
-        setZoomed(false);
-        onClose();
-      }
-      if (e.key === "ArrowRight") next();
-      if (e.key === "ArrowLeft") prev();
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [photoIndex, photos.length]);
+
 
   // Lock body scroll
   useEffect(() => {
@@ -79,7 +68,18 @@ export default function ListingGalleryModal({
     setZoomed(false);
     setPhotoIndex((i) => (i - 1 + photos.length) % photos.length);
   }, [photos.length]);
-
+  useEffect(() => {
+    const handler = (e) => {
+      if (e.key === "Escape") {
+        setZoomed(false);
+        onClose();
+      }
+      if (e.key === "ArrowRight") next();
+      if (e.key === "ArrowLeft") prev();
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [photoIndex, photos.length]);
   const handleMouseMove = (e) => {
     if (!zoomed) return;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -110,7 +110,7 @@ export default function ListingGalleryModal({
         setShareToast(true);
         setTimeout(() => setShareToast(false), 2500);
       }
-    } catch {}
+    } catch { /* empty */ }
   };
 
   const getDaysAgo = (ts) => {
@@ -287,19 +287,19 @@ export default function ListingGalleryModal({
               )}
 
               {/* Badges */}
-              <div className="lgm-img-badges">
-                {listing.vaccinated && (
-                  <span className="lgm-badge lgm-badge-green">
-                    💉 Vaccinated
-                  </span>
-                )}
-                {daysAgo === "Today" && (
-                  <span className="lgm-badge lgm-badge-blue">🆕 New</span>
-                )}
-                {(listing.views || 0) > 50 && (
-                  <span className="lgm-badge lgm-badge-orange">🔥 Hot</span>
-                )}
-              </div>
+           {/* Badges */}
+<div className="lgm-img-badges">
+  {isSold && <span className="lgm-badge lgm-badge-sold">SOLD</span>}
+  {!isSold && listing.vaccinated && (
+    <span className="lgm-badge lgm-badge-green">💉 Vaccinated</span>
+  )}
+  {!isSold && daysAgo === "Today" && (
+    <span className="lgm-badge lgm-badge-blue">🆕 New</span>
+  )}
+  {!isSold && (listing.views || 0) > 50 && (
+    <span className="lgm-badge lgm-badge-orange">🔥 Hot</span>
+  )}
+</div>
             </div>
 
             {/* Dot indicators */}
@@ -359,9 +359,11 @@ export default function ListingGalleryModal({
                   {listing.pricePerHead ? "/ head" : listing.unit || "/ lot"}
                 </span>
               </div>
-              {listing.qty && (
-                <div className="lgm-qty-badge">{listing.qty} available</div>
-              )}
+            {isSold ? (
+  <div className="lgm-sold-pill">Sold</div>
+) : (
+  listing.qty && <div className="lgm-qty-badge">{listing.qty} available</div>
+)}
             </div>
 
             {/* Section tabs */}
@@ -443,45 +445,60 @@ export default function ListingGalleryModal({
             )}
 
             {/* CTA block — always visible */}
-            <div className="lgm-cta-block">
-              <a
-                href={`https://wa.me/${listing.sellerPhone || ""}?text=${encodeURIComponent(`Hi, I'm interested in your listing: *${listing.title}* on Kraal — USD ${listing.price?.toLocaleString()}`)}`}
-                target="_blank"
-                rel="noreferrer"
-                className="lgm-btn lgm-btn-whatsapp"
-              >
-                <WhatsAppIcon /> Chat on WhatsApp
-              </a>
+          {isSold ? (
+  <div className="lgm-cta-block">
+    <div className="lgm-sold-notice">
+      This animal has been sold and is no longer available. Browse similar
+      listings on the marketplace.
+    </div>
+    <button
+      className={`lgm-btn lgm-btn-save ${isSaved ? "saved" : ""}`}
+      onClick={() => onToggleSave?.(listing.id)}
+    >
+      {isSaved ? "❤️ Saved" : "🤍 Save Listing"}
+    </button>
+  </div>
+) : (
+  <>
+    <div className="lgm-cta-block">
+      <a
+        href={`https://wa.me/${listing.sellerPhone || ""}?text=${encodeURIComponent(`Hi, I'm interested in your listing: *${listing.title}* on Kraal — USD ${listing.price?.toLocaleString()}`)}`}
+        target="_blank"
+        rel="noreferrer"
+        className="lgm-btn lgm-btn-whatsapp"
+      >
+        <WhatsAppIcon /> Chat on WhatsApp
+      </a>
 
-              {onStartConversation && listing.sellerId && (
-                <button
-                  className="lgm-btn lgm-btn-chat"
-                  onClick={() =>
-                    onStartConversation(
-                      listing.sellerId,
-                      listing.sellerName || "Seller",
-                      "seller",
-                      `Inquiry about ${listing.title}`,
-                    )
-                  }
-                >
-                  💬 Message on Kraal
-                </button>
-              )}
+      {onStartConversation && listing.sellerId && (
+        <button
+          className="lgm-btn lgm-btn-chat"
+          onClick={() =>
+            onStartConversation(
+              listing.sellerId,
+              listing.sellerName || "Seller",
+              "seller",
+              `Inquiry about ${listing.title}`,
+            )
+          }
+        >
+          💬 Message on Kraal
+        </button>
+      )}
 
-              <button
-                className={`lgm-btn lgm-btn-save ${isSaved ? "saved" : ""}`}
-                onClick={() => onToggleSave?.(listing.id)}
-              >
-                {isSaved ? "❤️ Saved" : "🤍 Save Listing"}
-              </button>
-            </div>
+      <button
+        className={`lgm-btn lgm-btn-save ${isSaved ? "saved" : ""}`}
+        onClick={() => onToggleSave?.(listing.id)}
+      >
+        {isSaved ? "❤️ Saved" : "🤍 Save Listing"}
+      </button>
+    </div>
 
-            {/* Safety note */}
-            <p className="lgm-safety">
-              🔒 Always meet in a safe, public location. Never send money in
-              advance.
-            </p>
+    <p className="lgm-safety">
+      🔒 Always meet in a safe, public location. Never send money in advance.
+    </p>
+  </>
+)}
           </div>
         </div>
       </div>

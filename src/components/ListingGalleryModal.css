@@ -720,3 +720,28 @@
     grid-template-columns: 20px 80px 1fr;
   }
 }
+.lgm-badge-sold {
+  background: rgba(185, 28, 28, 0.95);
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.lgm-sold-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.lgm-sold-notice {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}

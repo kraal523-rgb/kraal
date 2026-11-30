@@ -83,7 +83,6 @@ const LOCATIONS = [
   "Zvishavane",
 ];
 
-
 const BANNER_ADS = [
   {
     id: 1,
@@ -266,7 +265,7 @@ export default function Marketplace() {
       try {
         const q = query(
           collection(db, "listings"),
-          where("status", "==", "active"),
+          where("status", "in", ["active", "sold_out"]),
           orderBy("createdAt", "desc"),
         );
         const snapshot = await getDocs(q);
@@ -395,7 +394,9 @@ export default function Marketplace() {
       default:
         break;
     }
-
+list.sort(
+  (a, b) => (a.status === "sold_out") - (b.status === "sold_out"),
+);
     return list;
   }, [listings, category, location, search, priceMin, priceMax, sortBy]);
 
@@ -434,11 +435,8 @@ export default function Marketplace() {
 
   return (
     <div className="mp">
-  
-
       {/* ── NAV ── */}
       <HomeNav />
-    
 
       {/* ── CATEGORY PILLS CAROUSEL ── */}
       <div className="mp-cats-wrap">
@@ -485,7 +483,7 @@ export default function Marketplace() {
           ›
         </button>
       </div>
-       <AuctionsRow />
+      <AuctionsRow />
       {/* ── MAIN LAYOUT ── */}
       <div className="mp-layout">
         {/* ── SIDEBAR ── */}
@@ -635,7 +633,7 @@ export default function Marketplace() {
                   <span>{cat.label}</span>
                   {/* FIX 1 also: category counts use live listings */}
                   <span className="mp-cfi-count">
-                    {listings.filter((l) => l.categoryId === cat.id).length}
+                    {listings.filter((l) => l.categoryId === cat.id && l.status === "active").length}
                   </span>
                 </button>
               ))}
@@ -833,15 +831,16 @@ export default function Marketplace() {
                 const emoji =
                   listing.emoji || getCategoryEmoji(listing.categoryId);
                 const firstPhoto = listing.photos?.[0]?.url;
-                const isNew = daysAgo === 0;
-                const isHot = (listing.views || 0) > 50;
-                const isSale = listing.discounted;
+                const isSold = listing.status === "sold_out";
+                const isNew = !isSold && daysAgo === 0;
+                const isHot = !isSold && (listing.views || 0) > 50;
+                const isSale = !isSold && listing.discounted;
                 return (
                   <div
                     key={listing.id}
                     ref={(el) => (cardRefs.current[listing.id] = el)}
                     data-id={listing.id}
-                    className={`mp-card ${visibleCards.has(String(listing.id)) ? "visible" : ""}`}
+                    className={`mp-card ${isSold ? "mp-card--sold" : ""} ${visibleCards.has(String(listing.id)) ? "visible" : ""}`}
                     style={{ animationDelay: `${(i % PER_PAGE) * 0.05}s` }}
                   >
                     {/* Card media */}
@@ -866,6 +865,7 @@ export default function Marketplace() {
                       >
                         <span className="mp-card-emoji">{emoji}</span>
                       </div>
+                      {isSold && <div className="mp-sold-ribbon">SOLD</div>}
                       <div className="mp-card-badges">
                         {isNew && (
                           <span className="mp-card-badge mp-badge-new">
@@ -882,7 +882,7 @@ export default function Marketplace() {
                             Sale
                           </span>
                         )}
-                        {!isNew && !isHot && !isSale && (
+                        {!isNew && !isHot && !isSale && !isSold && (
                           <span className="mp-card-badge">
                             {listing.vaccinated
                               ? "Vaccinated"
@@ -982,15 +982,19 @@ export default function Marketplace() {
                             : listing.unit || "per lot"}
                         </span>
                       </div>
-                      <button
-                        className="mp-enquire-btn"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveModal(listing.id);
-                        }}
-                      >
-                        Enquire
-                      </button>
+                      {isSold ? (
+                        <span className="mp-sold-label">Sold</span>
+                      ) : (
+                        <button
+                          className="mp-enquire-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveModal(listing.id);
+                          }}
+                        >
+                          Enquire
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -1040,9 +1044,8 @@ export default function Marketplace() {
             </div>
           )}
         </main>
-        
       </div>
- {/* ── PAGE HEADER ── */}
+      {/* ── PAGE HEADER ── */}
       {/* ── HEADER BANNER CAROUSEL ── */}
       <div className="mp-header">
         <div className="mp-banner-carousel">
@@ -1063,7 +1066,10 @@ export default function Marketplace() {
                 className="mp-banner-overlay"
                 style={{ background: slide.overlay }}
               />
-              <div className="mp-banner-content" style={{ padding: "2rem 1rem", boxSizing: "border-box" }}>
+              <div
+                className="mp-banner-content"
+                style={{ padding: "2rem 1rem", boxSizing: "border-box" }}
+              >
                 <div className="mp-banner-text">
                   <span className="mp-banner-tag">{slide.tag}</span>
                   <h1 className="mp-banner-headline">{slide.headline}</h1>
@@ -1104,7 +1110,16 @@ export default function Marketplace() {
                         ✕
                       </button>
                     )}
-                   <button style={{ border: "none", background: "var(--primary-color)", paddingLeft: "10px", paddingRight: "10px" }}>{t("search.button")}</button>
+                    <button
+                      style={{
+                        border: "none",
+                        background: "var(--primary-color)",
+                        paddingLeft: "10px",
+                        paddingRight: "10px",
+                      }}
+                    >
+                      {t("search.button")}
+                    </button>
                   </form>
                   <p className="mp-banner-count">
                     <strong>{filtered.length}</strong> listing
@@ -1137,95 +1152,107 @@ export default function Marketplace() {
           ))}
         </div>
       </div>
-     {activeListing && (
-  <ListingGalleryModal
-    listing={activeListing}
-    onClose={() => setActiveModal(null)}
-    savedItems={savedItems}
-    onToggleSave={toggleSave}
-    onStartConversation={undefined}  
-    getCategoryEmoji={getCategoryEmoji}
-  />
-)}
-{/* ── TOP FARMERS ── */}
+      {activeListing && (
+        <ListingGalleryModal
+          listing={activeListing}
+          onClose={() => setActiveModal(null)}
+          savedItems={savedItems}
+          onToggleSave={toggleSave}
+          onStartConversation={undefined}
+          getCategoryEmoji={getCategoryEmoji}
+        />
+      )}
+      {/* ── TOP FARMERS ── */}
 
       {/* ── FOOTER ── */}
       <footer className="home-footer">
-             <div className="footer-inner">
-               <div className="footer-brand">
-                 <div className="footer-logo">
-                   <img
-                     src={logo}
-                     style={{ width: "120px", filter: "brightness(0) invert(0)" }}
-                     alt="Kraal"
-                   />
-                   <span>Market</span>
-                 </div>
-                 <p>
-                   Zimbabwe's livestock marketplace,
-                   <br />
-                   going pan-African.
-                 </p>
-                 <p>Gerbo Atlas (Private) Limited</p>
-                 <div className="footer-socials">
-                  <Link to="https://www.facebook.com/profile.php?id=61589812884808" aria-label="Facebook">
-                     f
-                   </Link>
-                  <Link to="https://www.x.com/@Kraalmarketzim" aria-label="Twitter">
-                     𝕏
-                   </Link>
-                  <Link to="https://wa.me/263776109275" aria-label="WhatsApp">
-                     W
-                   </Link>
-                 </div>
-               </div>
-               <div className="footer-links">
-                  <div className="footer-col">
-                   <strong>Socials</strong>
-                   <Link to="https://www.x.com/@Kraalmarketzim">X / Twitter</Link>
-                   <Link to="https://www.linkedin.com/company/kraal">LinkedIn</Link>
-                   <Link to="https://www.youtube.com/channel/UCq0f7mTpFuPRDNCVkgpdyYw">Youtube</Link>
-                   <Link to="https://www.instagram.com/kraalmarket?utm_source=qr">Instagram</Link>
-                   <Link to="https://www.facebook.com/profile.php?id=61589812884808">Facebook</Link>
-                 </div>
-                 <div className="footer-col">
-                   <strong>Marketplace</strong>
-                   <Link to="/marketplace">Browse all</Link>
-                   <Link to="/marketplace?category=cattle">Cattle</Link>
-                   <Link to="/marketplace?category=goats">Goats</Link>
-                   <Link to="/marketplace?category=chicken">Road Runners</Link>
-                   <Link to="/marketplace?category=sheep">Sheep</Link>
-                 </div>
-                 <div className="footer-col">
-                   <strong>Sellers</strong>
-                  <Link to="/register">Start selling</Link>
-                   <Link to="/seller/dashboard">Dashboard</Link>
-                  <Link to="/sell">Post listing</Link>
-                  <Link to="/pricing">Pricing</Link>
-                 </div>
-                 <div className="footer-col">
-                   <strong>Company</strong>
-                  <Link to="/about">About Kraal</Link>
-                  <Link to="/blog/:slug">Blog Posts</Link>
-                  <Link to="/blog">Blog</Link>
-                   <Link to="/contact">Contact</Link>
-                   <Link to="/blog">Farming Tips</Link>
-                  <Link to="/terms">Terms</Link>
-                   <Link to="/privacy">Privacy</Link>
-                 </div>
-               </div>
-             </div>
-             <div className="footer-bottom">
-               <span>
-                 © {new Date().getFullYear()} Kraal Market by Gerbo Atlas (Private) Limited. Built with Love in Zimbabwe 🇿🇼
-               </span>
-               <span className="footer-tagline">
-                 From the farm gate to the world.
-               </span>
-             </div>
-           </footer>
-      <ProfileSheet isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
-     
+        <div className="footer-inner">
+          <div className="footer-brand">
+            <div className="footer-logo">
+              <img
+                src={logo}
+                style={{ width: "120px", filter: "brightness(0) invert(0)" }}
+                alt="Kraal"
+              />
+              <span>Market</span>
+            </div>
+            <p>
+              Zimbabwe's livestock marketplace,
+              <br />
+              going pan-African.
+            </p>
+            <p>Gerbo Atlas (Private) Limited</p>
+            <div className="footer-socials">
+              <Link
+                to="https://www.facebook.com/profile.php?id=61589812884808"
+                aria-label="Facebook"
+              >
+                f
+              </Link>
+              <Link to="https://www.x.com/@Kraalmarketzim" aria-label="Twitter">
+                𝕏
+              </Link>
+              <Link to="https://wa.me/263776109275" aria-label="WhatsApp">
+                W
+              </Link>
+            </div>
+          </div>
+          <div className="footer-links">
+            <div className="footer-col">
+              <strong>Socials</strong>
+              <Link to="https://www.x.com/@Kraalmarketzim">X / Twitter</Link>
+              <Link to="https://www.linkedin.com/company/kraal">LinkedIn</Link>
+              <Link to="https://www.youtube.com/channel/UCq0f7mTpFuPRDNCVkgpdyYw">
+                Youtube
+              </Link>
+              <Link to="https://www.instagram.com/kraalmarket?utm_source=qr">
+                Instagram
+              </Link>
+              <Link to="https://www.facebook.com/profile.php?id=61589812884808">
+                Facebook
+              </Link>
+            </div>
+            <div className="footer-col">
+              <strong>Marketplace</strong>
+              <Link to="/marketplace">Browse all</Link>
+              <Link to="/marketplace?category=cattle">Cattle</Link>
+              <Link to="/marketplace?category=goats">Goats</Link>
+              <Link to="/marketplace?category=chicken">Road Runners</Link>
+              <Link to="/marketplace?category=sheep">Sheep</Link>
+            </div>
+            <div className="footer-col">
+              <strong>Sellers</strong>
+              <Link to="/register">Start selling</Link>
+              <Link to="/seller/dashboard">Dashboard</Link>
+              <Link to="/sell">Post listing</Link>
+              <Link to="/pricing">Pricing</Link>
+            </div>
+            <div className="footer-col">
+              <strong>Company</strong>
+              <Link to="/about">About Kraal</Link>
+              <Link to="/blog/:slug">Blog Posts</Link>
+              <Link to="/blog">Blog</Link>
+              <Link to="/contact">Contact</Link>
+              <Link to="/blog">Farming Tips</Link>
+              <Link to="/terms">Terms</Link>
+              <Link to="/privacy">Privacy</Link>
+            </div>
+          </div>
+        </div>
+        <div className="footer-bottom">
+          <span>
+            © {new Date().getFullYear()} Kraal Market by Gerbo Atlas (Private)
+            Limited. Built with Love in Zimbabwe 🇿🇼
+          </span>
+          <span className="footer-tagline">
+            From the farm gate to the world.
+          </span>
+        </div>
+      </footer>
+      <ProfileSheet
+        isOpen={profileOpen}
+        onClose={() => setProfileOpen(false)}
+      />
     </div>
   );
 }
@@ -1265,4 +1292,3 @@ function FilterIcon() {
     </svg>
   );
 }
-

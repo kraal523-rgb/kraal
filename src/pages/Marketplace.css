@@ -2657,3 +2657,34 @@ body { font-family: var(--font); background: var(--gray-50); color: var(--gray-8
   background: var(--green-deep, #2D5A27);
   color: #fff;
 }
+.mp-card--sold .mp-card-image,
+.mp-card--sold .mp-card-emoji-wrap {
+  filter: grayscale(0.8);
+  opacity: 0.6;
+}
+.mp-card--sold .mp-card-price { opacity: 0.6; }
+
+.mp-sold-ribbon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  padding: 6px 22px;
+  background: rgba(185, 28, 28, 0.92);
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 2px;
+  font-size: 1.1rem;
+  border-radius: 6px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.mp-sold-label {
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: #eee;
+  color: #777;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
