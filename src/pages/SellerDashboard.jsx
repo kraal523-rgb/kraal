@@ -22,8 +22,6 @@ import "./StockManager.css";
 import { useVetRequest } from "../hooks/useVetRequest.jsx";
 // ─── CONSTANTS ────────────────────────────────────────────────────────────────
 
-
-
 const STATUS_META = {
   active: { label: "Active", cls: "sd-pill-active" },
   draft: { label: "Draft", cls: "sd-pill-pending" },
@@ -116,41 +114,41 @@ export default function SellerDashboard() {
       setListingsLoading(false);
     });
   }, [user?.uid]);
-// ── Firestore: real orders ────────────────────────────────────────────────
-useEffect(() => {
-  if (!user?.uid) return;
-  const q = query(
-    collection(db, "orders"),
-    where("sellerId", "==", user.uid),
-  );
-  return onSnapshot(q, (snapshot) => {
-    const rows = snapshot.docs.map((d) => {
-      const o = d.data();
-      const buyer = o.buyerName || o.buyer || "Buyer";
-      return {
-        id: d.id,
-        buyer,
-        buyerInitials: buyer
-          .split(" ")
-          .map((w) => w[0])
-          .join("")
-          .slice(0, 2)
-          .toUpperCase(),
-        listing: o.listingTitle || o.listing || "Listing",
-        qty: o.quantity || o.qty || 1,
-        amount: Number(o.amount || o.total || 0),
-        status: o.status || "pending",
-        location: o.location || "—",
-        createdAt: o.createdAt?.toMillis?.() || 0,
-        date: o.createdAt?.toDate
-          ? o.createdAt.toDate().toLocaleDateString()
-          : "—",
-      };
+  // ── Firestore: real orders ────────────────────────────────────────────────
+  useEffect(() => {
+    if (!user?.uid) return;
+    const q = query(
+      collection(db, "orders"),
+      where("sellerId", "==", user.uid),
+    );
+    return onSnapshot(q, (snapshot) => {
+      const rows = snapshot.docs.map((d) => {
+        const o = d.data();
+        const buyer = o.buyerName || o.buyer || "Buyer";
+        return {
+          id: d.id,
+          buyer,
+          buyerInitials: buyer
+            .split(" ")
+            .map((w) => w[0])
+            .join("")
+            .slice(0, 2)
+            .toUpperCase(),
+          listing: o.listingTitle || o.listing || "Listing",
+          qty: o.quantity || o.qty || 1,
+          amount: Number(o.amount || o.total || 0),
+          status: o.status || "pending",
+          location: o.location || "—",
+          createdAt: o.createdAt?.toMillis?.() || 0,
+          date: o.createdAt?.toDate
+            ? o.createdAt.toDate().toLocaleDateString()
+            : "—",
+        };
+      });
+      rows.sort((a, b) => b.createdAt - a.createdAt);
+      setOrders(rows);
     });
-    rows.sort((a, b) => b.createdAt - a.createdAt);
-    setOrders(rows);
-  });
-}, [user?.uid]);
+  }, [user?.uid]);
   // ── KPIs ─────────────────────────────────────────────────────────────────
   const kpis = useMemo(() => {
     const activeListings = listings.filter((l) => l.status === "active");
@@ -253,7 +251,17 @@ useEffect(() => {
       alert(e?.message || "Could not update the listing.");
     }
   };
-
+  const markAsSold = async (id) => {
+    if (
+      !window.confirm("Mark this listing as sold? Buyers will see it as sold.")
+    )
+      return;
+    try {
+      await updateDoc(doc(db, "listings", id), { status: "sold_out" });
+    } catch (e) {
+      alert(e?.message || "Could not mark the listing as sold.");
+    }
+  };
   const removeListing = async (id) => {
     if (!window.confirm("Delete this listing? This cannot be undone.")) return;
     await deleteDoc(doc(db, "listings", id));
@@ -347,27 +355,27 @@ useEffect(() => {
   return (
     <div className="sd">
       {/* ── TOPBAR ── */}
-    <HomeNav
-  variant="dashboard"
-  actions={
-    <>
-      <button className="nav-btn" onClick={() => openVetRequest()}>
-        🩺 <span className="nav-btn-label">Vet Certificate</span>
-      </button>
-      {pendingCount > 0 && (
-        <button
-          className="nav-btn"
-          onClick={() => setActiveTab("Orders")}
-          title={`${pendingCount} pending orders`}
-          aria-label={`${pendingCount} pending orders`}
-        >
-          📦
-          <span className="nav-btn-notif">{pendingCount}</span>
-        </button>
-      )}
-    </>
-  }
-/>
+      <HomeNav
+        variant="dashboard"
+        actions={
+          <>
+            <button className="nav-btn" onClick={() => openVetRequest()}>
+              🩺 <span className="nav-btn-label">Vet Certificate</span>
+            </button>
+            {pendingCount > 0 && (
+              <button
+                className="nav-btn"
+                onClick={() => setActiveTab("Orders")}
+                title={`${pendingCount} pending orders`}
+                aria-label={`${pendingCount} pending orders`}
+              >
+                📦
+                <span className="nav-btn-notif">{pendingCount}</span>
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* ── SHELL ── */}
       <div className="sd-shell">
@@ -722,8 +730,19 @@ useEffect(() => {
                                 ? "⏸ Pause"
                                 : listing.status === "draft"
                                   ? "🚀 Publish"
-                                  : "▶ Activate"}
+                                  : listing.status === "sold_out"
+                                    ? "↩ Relist"
+                                    : "▶ Activate"}
                             </button>
+                            {(listing.status === "active" ||
+                              listing.status === "pending") && (
+                              <button
+                                className="sd-btn-sm sd-btn-sm-primary"
+                                onClick={() => markAsSold(listing.id)}
+                              >
+                                ✅ Sold
+                              </button>
+                            )}
                             <button
                               className="sd-btn-sm sd-btn-sm-danger"
                               onClick={() => removeListing(listing.id)}
