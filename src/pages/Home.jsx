@@ -36,9 +36,8 @@ import CookieConsent from "../components/CookieConsent";
 import HomeNav from "../components/HomeNav";
 import AuctionsRow from "./auctions/AuctionsRow";
 import phoneImg from "../assets/1.png";
-import "./Home.css";
+import "./Home.merged.css";
 import "./Marketplace.css";
-import "./Home.classic.css";
 import KraalOnboardingForm from "../components/Kraalonboardingform";
 import ProvinceMapFilter from "../components/ProvinceMapFilter";
 import videoGoats from "../assets/videos/cattle-1.mp4";
@@ -629,7 +628,7 @@ const tickerItems =
     Could not load listings right now. <button onClick={fetchFeatured}>Retry</button>
   </p>
 ) : featuredListings.length === 0 ?  (
-        // Skeleton loading cards
+      
         Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="listing-card skeleton">
             <div className="lc-media lc-media-skeleton" />
