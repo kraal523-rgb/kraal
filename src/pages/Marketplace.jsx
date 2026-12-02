@@ -485,10 +485,10 @@ list.sort(
       </div>
       <AuctionsRow />
       {/* ── MAIN LAYOUT ── */}
-      <div className="mp-layout">
-        {/* ── SIDEBAR ── */}
+      <div className=" mp-featured">
+         {/*
         <aside className={`mp-sidebar ${sidebarOpen ? "open" : ""}`}>
-          {/* Banner Ad — sidebar */}
+      
           <div
             className="mp-ad-banner"
             style={{ background: BANNER_ADS[activeSidebarAd].bg }}
@@ -524,7 +524,7 @@ list.sort(
             </div>
           </div>
 
-          {/* Filters header */}
+        
           <div className="mp-sidebar-header">
             <h3>{t("filters.title")}</h3>
             {hasFilters && (
@@ -540,7 +540,7 @@ list.sort(
             </button>
           </div>
 
-          {/* Location */}
+        
           <div className="mp-filter-group">
             <label className="mp-filter-label">📍 Location</label>
             <select
@@ -557,7 +557,7 @@ list.sort(
             </select>
           </div>
 
-          {/* Price range */}
+         
           <div className="mp-filter-group">
             <label className="mp-filter-label">💵 Price Range (USD)</label>
             <div className="mp-price-inputs">
@@ -585,7 +585,6 @@ list.sort(
             </div>
           </div>
 
-          {/* Quick price filters */}
           <div className="mp-filter-group">
             <label className="mp-filter-label">Quick Price</label>
             <div className="mp-quick-prices">
@@ -611,7 +610,7 @@ list.sort(
             </div>
           </div>
 
-          {/* Animal category list */}
+        
           <div className="mp-filter-group">
             <label className="mp-filter-label">🐾 Animal Type</label>
             <div className="mp-cat-filter-list">
@@ -631,7 +630,7 @@ list.sort(
                     <span>🐾</span>
                   )}
                   <span>{cat.label}</span>
-                  {/* FIX 1 also: category counts use live listings */}
+                
                   <span className="mp-cfi-count">
                     {listings.filter((l) => l.categoryId === cat.id && l.status === "active").length}
                   </span>
@@ -657,7 +656,7 @@ list.sort(
             </div>
           )}
 
-          {/* Video Ads */}
+       
           <div className="mp-video-ads">
             <p className="mp-video-ads-label">Sponsored</p>
             {VIDEO_ADS.map((ad) => (
@@ -686,13 +685,14 @@ list.sort(
           </div>
         </aside>
 
-        {/* Sidebar overlay */}
+      
         {sidebarOpen && (
           <div
             className="mp-sidebar-overlay"
             onClick={() => setSidebarOpen(false)}
           />
         )}
+         */}
         {/* Recently Viewed */}
         {recentlyViewed.length > 0 && (
           <section className="mp-recent">
@@ -724,6 +724,7 @@ list.sort(
         <main className="mp-content">
           {/* Toolbar */}
           <div className="mp-toolbar">
+              {/*
             <button
               className="mp-filter-toggle"
               onClick={() => setSidebarOpen(true)}
@@ -731,6 +732,7 @@ list.sort(
               <FilterIcon /> Filters
               {hasFilters && <span className="mp-filter-badge">•</span>}
             </button>
+             */}
             <div className="mp-sort">
               <label htmlFor="sort-select">Sort:</label>
               <select
@@ -835,169 +837,94 @@ list.sort(
                 const isNew = !isSold && daysAgo === 0;
                 const isHot = !isSold && (listing.views || 0) > 50;
                 const isSale = !isSold && listing.discounted;
-                return (
-                  <div
-                    key={listing.id}
-                    ref={(el) => (cardRefs.current[listing.id] = el)}
-                    data-id={listing.id}
-                    className={`mp-card ${isSold ? "mp-card--sold" : ""} ${visibleCards.has(String(listing.id)) ? "visible" : ""}`}
-                    style={{ animationDelay: `${(i % PER_PAGE) * 0.05}s` }}
-                  >
-                    {/* Card media */}
-                    <div
-                      className="mp-card-media"
-                      onClick={() => setActiveModal(listing.id)}
-                    >
-                      {firstPhoto ? (
-                        <img
-                          src={firstPhoto}
-                          alt={listing.title}
-                          className="mp-card-image"
-                          onError={(e) => {
-                            e.target.style.display = "none";
-                            e.target.nextSibling.style.display = "flex";
-                          }}
-                        />
-                      ) : null}
-                      <div
-                        className="mp-card-emoji-wrap"
-                        style={{ display: firstPhoto ? "none" : "flex" }}
-                      >
-                        <span className="mp-card-emoji">{emoji}</span>
-                      </div>
-                      {isSold && <div className="mp-sold-ribbon">SOLD</div>}
-                      <div className="mp-card-badges">
-                        {isNew && (
-                          <span className="mp-card-badge mp-badge-new">
-                            🆕 New
-                          </span>
-                        )}
-                        {isHot && (
-                          <span className="mp-card-badge mp-badge-hot">
-                            🔥 Hot
-                          </span>
-                        )}
-                        {isSale && (
-                          <span className="mp-card-badge mp-badge-sale">
-                            Sale
-                          </span>
-                        )}
-                        {!isNew && !isHot && !isSale && !isSold && (
-                          <span className="mp-card-badge">
-                            {listing.vaccinated
-                              ? "Vaccinated"
-                              : listing.condition || "Listed"}
-                          </span>
-                        )}
-                        <span className="mp-card-days">
-                          {daysAgo === 0 ? "Today" : `${daysAgo}d ago`}
-                        </span>
-                      </div>
-                      <button
-                        className={`mp-save-btn ${savedItems.has(listing.id) ? "saved" : ""}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleSave(listing.id);
-                        }}
-                        aria-label="Save listing"
-                      >
-                        {savedItems.has(listing.id) ? "❤️" : "🤍"}
-                      </button>
-                    </div>
+              return (
+  <div
+    key={listing.id}
+    ref={(el) => (cardRefs.current[listing.id] = el)}
+    data-id={listing.id}
+    className={`mp-card ${isSold ? "mp-card--sold" : ""} ${visibleCards.has(String(listing.id)) ? "visible" : ""}`}
+    style={{ animationDelay: `${(i % PER_PAGE) * 0.05}s` }}
+    onClick={() => setActiveModal(listing.id)}
+  >
+    <div className="lc-media">
+      {firstPhoto ? (
+        <img
+          src={firstPhoto}
+          alt={listing.title}
+          className="lc-image"
+          onError={(e) => {
+            e.target.style.display = "none";
+            e.target.nextSibling.style.display = "flex";
+          }}
+        />
+      ) : null}
+      <span className="lc-emoji" style={{ display: firstPhoto ? "none" : "flex" }}>
+        {emoji}
+      </span>
 
-                    {/* Card body */}
-                    <div
-                      className="mp-card-body"
-                      onClick={() => setActiveModal(listing.id)}
-                    >
-                      <h3 className="mp-card-title">{listing.title}</h3>
-                      <p className="mp-card-location">
-                        📍{" "}
-                        {listing.city ||
-                          listing.location ||
-                          listing.province ||
-                          "Zimbabwe"}
-                      </p>
+      {isSold && <div className="mp-sold-ribbon">SOLD</div>}
 
-                      <div className="mp-card-meta">
-                        {listing.breed && (
-                          <span className="mp-meta-tag">
-                            🏷 {listing.breed}
-                          </span>
-                        )}
-                        {listing.weight && (
-                          <span className="mp-meta-tag">
-                            ⚖️ {listing.weight}
-                          </span>
-                        )}
-                        {listing.age && (
-                          <span className="mp-meta-tag">📅 {listing.age}</span>
-                        )}
-                      </div>
+      <span className="lc-badge">
+        {isSold
+          ? "Sold"
+          : isNew
+          ? "New"
+          : isHot
+          ? "Hot"
+          : isSale
+          ? "Sale"
+          : listing.vaccinated
+          ? "Vaccinated"
+          : listing.condition || "Good"}
+      </span>
+      <span className="lc-days">{daysAgo === 0 ? "Today" : `${daysAgo}d ago`}</span>
 
-                      <p className="mp-card-desc">
-                        {(listing.description || listing.desc || "").slice(
-                          0,
-                          80,
-                        )}
-                        …
-                      </p>
+      <button
+        className={`mp-save-btn ${savedItems.has(listing.id) ? "saved" : ""}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          toggleSave(listing.id);
+        }}
+        aria-label="Save listing"
+      >
+        {savedItems.has(listing.id) ? "❤️" : "🤍"}
+      </button>
+    </div>
 
-                      <div className="mp-card-seller">
-                        <div className="mp-seller-avatar">
-                          {(listing.sellerName || listing.seller || "?")
-                            .split(" ")
-                            .map((w) => w[0])
-                            .join("")
-                            .slice(0, 2)}
-                        </div>
-                        <div className="mp-seller-info">
-                          <span className="mp-seller-name">
-                            {listing.sellerName || listing.seller || "Seller"}
-                          </span>
-                          {listing.sellerRating && (
-                            <span className="mp-seller-rating">
-                              ★ {listing.sellerRating}
-                            </span>
-                          )}
-                        </div>
-                        {listing.views && (
-                          <span className="mp-card-views">
-                            👁 {listing.views}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Card footer */}
-                    <div className="mp-card-footer">
-                      <div className="mp-card-price">
-                        <strong>
-                          {listing.currency || "USD"}{" "}
-                          {listing.price?.toLocaleString()}
-                        </strong>
-                        <span>
-                          {listing.pricePerHead
-                            ? "per head"
-                            : listing.unit || "per lot"}
-                        </span>
-                      </div>
-                      {isSold ? (
-                        <span className="mp-sold-label">Sold</span>
-                      ) : (
-                        <button
-                          className="mp-enquire-btn"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setActiveModal(listing.id);
-                          }}
-                        >
-                          Enquire
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
+    <div className="lc-body">
+      <h3 className="lc-title">{listing.title}</h3>
+      <p className="lc-location">
+        📍 {listing.city || listing.location || listing.province || "Zimbabwe"}
+      </p>
+      <div className="lc-meta">
+        {listing.age && <span className="lc-age">Age: {listing.age}</span>}
+        {listing.breed && <span className="lc-breed">{listing.breed}</span>}
+        {listing.weight && <span className="lc-breed">{listing.weight}</span>}
+      </div>
+      <div className="lc-footer">
+        <div className="lc-price">
+          <strong>
+            {listing.currency || "USD"} {listing.price?.toLocaleString()}
+          </strong>
+          <span>{listing.pricePerHead ? "per head" : listing.unit || "per lot"}</span>
+        </div>
+        {isSold ? (
+          <span className="mp-sold-label">Sold</span>
+        ) : (
+          <button
+            className="lc-enquire"
+            onClick={(e) => {
+              e.stopPropagation();
+              openModal(listing.id);
+            }}
+          >
+            Enquire
+          </button>
+        )}
+      </div>
+    </div>
+  </div>
+);
               })}
             </div>
           )}

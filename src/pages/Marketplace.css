@@ -2688,3 +2688,118 @@ body { font-family: var(--font); background: var(--gray-50); color: var(--gray-8
   font-weight: 700;
   font-size: 0.85rem;
 }
+/* ── Marketplace = Home "Featured Listings" look ───────────── */
+.mp-layout.mp-featured {
+  display: block;
+  max-width: none;
+  padding: 48px clamp(16px, 6vw, 120px);
+  background: #f0ebdd;
+}
+.mp-featured .mp-content { max-width: 1280px; margin: 0 auto; }
+
+.mp-featured .mp-grid {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.mp-featured .mp-card {
+  background: #fff;
+  border: 1px solid rgba(27, 36, 29, 0.16);
+  border-radius: 4px;
+  box-shadow: none;
+  overflow: hidden;
+  cursor: pointer;
+}
+.mp-featured .mp-card:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: #a07c34;
+}
+
+/* image area */
+.mp-featured .lc-media {
+  position: relative;
+  height: 240px;
+  background: #f0ebdd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.mp-featured .lc-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  padding: 18px 16px 22px;
+  box-sizing: border-box;
+  display: block;
+}
+.mp-featured .lc-emoji { font-size: 4rem; align-items: center; justify-content: center; }
+
+.mp-featured .lc-badge {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  background: #faf8f2;
+  color: #1b241d;
+  border: 1px solid rgba(27, 36, 29, 0.16);
+  border-radius: 2px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+}
+.mp-featured .lc-days {
+   position: absolute;
+  top: auto;           
+  bottom: 12px;
+  right: 12px;
+  left: auto;
+  width: auto;
+  height: auto;
+  background: rgba(20, 38, 28, 0.78);
+  color: rgba(255, 255, 255, 0.9);
+  border-radius: 2px;
+  font-size: 0.78rem;
+  padding: 3px 10px;
+}
+
+/* body */
+.mp-featured .lc-body { padding: 20px 22px 22px; }
+.mp-featured .lc-title { font-size: 1.2rem; font-weight: 600; color: #14261c; margin-bottom: 6px; }
+.mp-featured .lc-location { font-size: 0.92rem; color: #566055; margin-bottom: 10px; }
+.mp-featured .lc-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.mp-featured .lc-age,
+.mp-featured .lc-breed {
+  background: transparent;
+  border: 1px solid rgba(27, 36, 29, 0.16);
+  border-radius: 2px;
+  color: #566055;
+  font-size: 0.82rem;
+  padding: 3px 10px;
+}
+.mp-featured .lc-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid rgba(27, 36, 29, 0.16);
+}
+.mp-featured .lc-price { display: flex; flex-direction: column; gap: 1px; }
+.mp-featured .lc-price strong { font-size: 1.35rem; color: #1f3b2b; }
+.mp-featured .lc-price span { font-size: 0.82rem; color: #566055; }
+.mp-featured .lc-enquire {
+  background: #1f3b2b;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  padding: 9px 20px;
+  cursor: pointer;
+}
+.mp-featured .lc-enquire:hover { background: #14261c; }
+
+/* sold state */
+.mp-card--sold .lc-image,
+.mp-card--sold .lc-emoji { filter: grayscale(0.8); opacity: 0.6; }
